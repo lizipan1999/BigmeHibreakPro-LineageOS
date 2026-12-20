@@ -21,6 +21,10 @@
 - `scripts/`: the build pipeline (`scripts/build/`, `scripts/ci/`) and the release packaging
   (`scripts/release/`).
 
+Platform LineageOS itself is **not** vendored here: builds sync the floating
+`lineage-23.2` branch (security string, trust store, LineageParts, …). See
+[lineage-sync.md](lineage-sync.md).
+
 ## Build on a cloud server
 
 `scripts/ci/hcloud-build.sh` creates a Hetzner Cloud server (CPX62), syncs LineageOS 23.2,
@@ -39,7 +43,9 @@ compiler cache between servers, ...) are listed at the top of the script.
 
 The steps are the ones `scripts/build/buildserver-pipeline.sh` runs:
 1. `repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs`. Copy
-   `manifests/flavors/gapps.xml` into `.repo/local_manifests/`. `repo sync`.
+   `manifests/flavors/gapps.xml` into `.repo/local_manifests/`. `repo sync` (this is what
+   pulls December 2026 ASB, NSS trust-store updates, and LineageParts profile warnings —
+   [lineage-sync.md](lineage-sync.md)).
 2. Put `device/bigme` and `vendor/bigme` into the tree. The vendor tree is not in git: it holds
    the stock firmware's images and blobs; its IMS service is made from the stock system_ext with
    `device/bigme/hibreakpro/tools/ims/extract-ims.py`.
