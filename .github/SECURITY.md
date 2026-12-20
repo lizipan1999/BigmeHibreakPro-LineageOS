@@ -3,8 +3,10 @@
 ## Supported versions
 
 Only the [latest release](https://github.com/eckelhesten/BigmeHibreakPro-LineageOS/releases/latest)
-gets fixes. Android security patches arrive through LineageOS; the vendor image, kernel and
-firmware come from Bigme's stock firmware and are not updated by this project.
+gets fixes. Android security patches arrive through LineageOS when the build syncs the
+`lineage-23.2` tip (platform security string is currently **2026-12-01** on that branch;
+see [docs/lineage-sync.md](../docs/lineage-sync.md)). The vendor image, kernel and firmware
+come from Bigme's stock firmware and are not updated by this project.
 
 ## Reporting a vulnerability
 
