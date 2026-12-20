@@ -33,8 +33,8 @@ Install, on Windows PowerShell (wipes the phone):
   fastboot.
 
 Upgrading from an older LineageOS build (1.0.0-1.1.0) WITHOUT wiping data:
-  If you already installed LineageOS of the SAME flavour (vanilla / microg / gapps) and want to
-  sync the inactive slot's firmware + upgrade in place (keeping all apps and data):
+  If you already installed LineageOS gapps and want to sync the inactive slot's firmware +
+  upgrade in place (keeping all apps and data):
     macOS/Linux:  bash flash.sh --upgrade
     Windows:      powershell -ExecutionPolicy Bypass -File .\flash.ps1 -Upgrade
   After upgrading this way once, future on-phone updates via Updater > "Install local update" will

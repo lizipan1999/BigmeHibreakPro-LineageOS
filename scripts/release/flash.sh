@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # First install (or no-wipe --upgrade) of LineageOS for the Bigme HiBreak Pro (B/W, EEA or NO_EEA).
 # Needs: adb and fastboot (Android platform tools), the bootloader unlocked, and any stock EEA or
-# NO_EEA firmware version (slot A or slot B; also works when switching LineageOS flavours). The
+# NO_EEA firmware version (slot A or slot B). The
 # vendor image is flashed too (stock Bigme_HiBreak_EEA_V1.0_20260312, the one the ROM is built on),
 # so the phone's own stock version and region don't matter.
 #
@@ -156,8 +156,8 @@ if command -v sha256sum >/dev/null; then sha256sum -c SHA256SUMS; else shasum -a
 [ -s FLAVOR ] || die "FLAVOR file is missing or empty"
 pkg_flavor=$(tr -d '\r\n' < FLAVOR)
 case "$pkg_flavor" in
-  vanilla|microg|gapps) ;;
-  *) die "unexpected package FLAVOR '${pkg_flavor}'" ;;
+  gapps) ;;
+  *) die "unexpected package FLAVOR '${pkg_flavor}' (only gapps is shipped)" ;;
 esac
 
 step "Detecting the phone"

@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# One install package per flavour for a GitHub release:
-#   lineage-23.2-hibreakpro-<version>-<flavour>.zip
-#     lineage-23.2-hibreakpro-<version>-<flavour>/{boot,dtbo,vbmeta,vbmeta_system,vbmeta_vendor,
+# Install package for a GitHub release (gapps only):
+#   lineage-23.2-hibreakpro-<version>-gapps.zip
+#     lineage-23.2-hibreakpro-<version>-gapps/{boot,dtbo,vbmeta,vbmeta_system,vbmeta_vendor,
 #       system,system_ext,product,vendor}.img, SHA256SUMS, flash.sh, flash.ps1, INSTALL.txt
-# Usage: scripts/release/package.sh <version> <flavour> <dir with <flavour>-<image>.img> <out dir>
+# Usage: scripts/release/package.sh <version> gapps <dir with gapps-<image>.img> <out dir>
 set -euo pipefail
 V=$1; F=$2; SRC=$3
 # Absolute: the zip is written from inside $OUT/stage (CI passes dist/release).
 OUT=$(mkdir -p "$4" && cd "$4" && pwd)
 here=$(cd "$(dirname "$0")" && pwd)
 sha() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+[ "$F" = gapps ] || { echo "only gapps is shipped (got '$F')"; exit 1; }
 BRANCH=${LINEAGE_BRANCH:-lineage-23.2}
 name=$BRANCH-hibreakpro-$V-$F
 stage=$OUT/stage/$name

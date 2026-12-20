@@ -1,9 +1,8 @@
 #!/bin/bash
-# Runs ON the build server (root) after a multi-flavour build: check each flavour in /srv/dist/<flavour>/
-# offline, from its images, before anything goes onto the phone or GitHub.
-#   - the flavour is what it says (props, zip name), with no update server baked in
-#   - the right Google-services apps are there, signed by the right party, and nothing else
-#     leaked in from the flavour built before it (the builds share one tree, docs/building.md)
+# Runs ON the build server (root) after a build: check /srv/dist/gapps/ offline, from its images,
+# before anything goes onto the phone or GitHub.
+#   - the build is gapps (props, zip name), with no update server baked in
+#   - MindTheGapps apps are present and signed by Google; no microG Companion
 #   - privileged apps have their privapp permission files (a missing one stops boot on a user build)
 #   - the OTA zip carries a payload and A/B metadata
 # Usage: bash check-flavours.sh [dist-dir]       Exit status 1 if anything is wrong.
@@ -29,29 +28,9 @@ cleanup() {
 trap cleanup EXIT
 
 cert() { # apk -> SHA-256 of its first signer certificate
-  # Falls back to v1 alone: the microg flavour's GmsCore keeps only its v1 signature once the
-  # build has stored its JNI libraries uncompressed (fetch-microg.sh).
   { "$J" -jar "$A" verify --print-certs "$1" 2>/dev/null \
       || "$J" -jar "$A" verify --max-sdk-version 23 --print-certs "$1" 2>/dev/null; } |
     awk '/^Signer .*certificate SHA-256 digest/{print $NF; exit}'
-}
-
-# apk -> true if every lib/*.so is stored uncompressed, 4 KiB-aligned, and lib/arm64-v8a exists:
-# Android loads a system app's libraries only from inside its APK (it never extracts them).
-jni_loadable() {
-  python3 -I - "$1" <<'PY'
-import sys, zipfile
-with zipfile.ZipFile(sys.argv[1]) as z, open(sys.argv[1], 'rb') as f:
-    libs = [i for i in z.infolist() if i.filename.startswith('lib/') and i.filename.endswith('.so')]
-    ok = any(i.filename.startswith('lib/arm64-v8a/') for i in libs)
-    for i in libs:
-        f.seek(i.header_offset + 26)
-        n, m = int.from_bytes(f.read(2), 'little'), int.from_bytes(f.read(2), 'little')
-        data = i.header_offset + 30 + n + m
-        if i.compress_type != zipfile.ZIP_STORED or data % 4096:
-            print(i.filename); ok = False
-    sys.exit(0 if ok else 1)
-PY
 }
 
 # apk, certificate SHA-256 -> true if the certificate is in the APK's v3 signing lineage (a signer
@@ -73,11 +52,6 @@ mount_img() { # image, mount point
   mount -o ro,loop,noload "$img" "$mnt"
 }
 
-# microG's own certificate: from the release APK that fetch-microg.sh put into vendor/microg
-MICROG_CERT=""
-for f in "$SRC"/vendor/microg/*GmsCore*.apk "$SRC"/vendor/microg/*/GmsCore*.apk; do
-  MICROG_CERT=$(cert "$f"); break
-done
 # Google's Play Services (GmsCore) certificate SHA-256 (matches ComputerEngine.MICROG_FAKE_SIGNATURE).
 GOOGLE_CERT=f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83
 
@@ -116,12 +90,11 @@ if len(priv) > 50:
 PY
 fi
 
-declare -A APPS
-flavors=()
-for f in vanilla microg gapps; do
+found=0
+for f in gapps; do
   d="$DIST/$f"
   [ -d "$d" ] || continue
-  flavors+=("$f")
+  found=1
   echo "== $f"
   m=$work/$f
   for p in system system_ext product; do
@@ -139,48 +112,22 @@ for f in vanilla microg gapps; do
   case "$(prop ro.lineage.version)" in *-"$f"-*|*-"$f") ok "ro.lineage.version=$(prop ro.lineage.version)" ;;
     *) err "ro.lineage.version='$(prop ro.lineage.version)' lacks the flavour" ;; esac
   sm=$(prop ro.hibreak.microg)
-  if [ "$f" = gapps ]; then [ -z "$sm" ] && ok "no microG spoofing prop" || err "ro.hibreak.microg=$sm in gapps"
-  else [ "$sm" = true ] && ok "ro.hibreak.microg=true" || err "ro.hibreak.microg='$sm'"; fi
+  [ -z "$sm" ] && ok "no microG spoofing prop" || err "ro.hibreak.microg=$sm in gapps"
   [ -z "$(prop lineage.updater.uri)" ] && ok "no update server URL" || err "lineage.updater.uri=$(prop lineage.updater.uri) (releases have no update server)"
   echo "  build: $(prop ro.build.type) $(prop ro.build.tags), fingerprint $(prop ro.build.fingerprint)"
-
-  # Apps on the three partitions (name = directory), for the cross-flavour diff below
-  list=""
-  for base in "$S" "$SE" "$PR"; do
-    for a in "$base"/app/*/ "$base"/priv-app/*/; do list+="${a#"$m"/}"$'\n'; done
-  done
-  APPS[$f]=$(printf '%s' "$list" | sed 's#/$##' | sort)
-  echo "  apps: $(printf '%s\n' "${APPS[$f]}" | grep -c .)"
 
   gms=$(first_match "$PR"/priv-app/GmsCore/*.apk "$PR"/priv-app/PrebuiltGmsCore*/*.apk "$S"/priv-app/GmsCore/*.apk)
   store=$(first_match "$PR"/priv-app/Phonesky/*.apk)
   companion=$(first_match "$PR"/priv-app/MicrogCompanion/*.apk "$PR"/app/MicrogCompanion/*.apk)
-  case $f in
-    vanilla)
-      [ -z "$gms$store$companion" ] && ok "no Google services" || err "Google services in vanilla: $gms $store $companion" ;;
-    microg)
-      [ -n "$gms" ] || err "no GmsCore"
-      [ -n "$companion" ] || err "no microG Companion"
-      [ -z "$store" ] || err "Play Store in microg: $store"
-      if [ -n "$gms" ]; then
-        c=$(cert "$gms")
-        if [ -n "$MICROG_CERT" ] && [ "$c" = "$MICROG_CERT" ]; then ok "GmsCore signed by microG ($c)"
-        else err "GmsCore cert $c, microG's is '${MICROG_CERT:-unknown}'"; fi
-        if bad_libs=$(jni_loadable "$gms"); then ok "GmsCore JNI libraries stored and aligned"
-        else err "GmsCore JNI libraries not loadable from the APK (issue 16): ${bad_libs:-no lib/arm64-v8a}"; fi
-      fi
-      [ -f "$S/etc/microg.xml" ] && ok "microg.xml defaults" || err "no /system/etc/microg.xml" ;;
-    gapps)
-      [ -n "$gms" ] || err "no GmsCore"
-      [ -n "$store" ] || err "no Play Store (Phonesky)"
-      [ -z "$companion" ] || err "microG Companion in gapps: $companion"
-      if [ -n "$gms" ]; then
-        c=$(cert "$gms")
-        if [ "$c" = "$GOOGLE_CERT" ]; then ok "GmsCore signed by Google ($c)"
-        elif in_lineage "$gms" "$GOOGLE_CERT"; then ok "GmsCore signed by Google ($c, rotated from $GOOGLE_CERT)"
-        else err "GmsCore cert '$c' (expected Google $GOOGLE_CERT or a key rotated from it)"; fi
-      fi ;;
-  esac
+  [ -n "$gms" ] || err "no GmsCore"
+  [ -n "$store" ] || err "no Play Store (Phonesky)"
+  [ -z "$companion" ] || err "microG Companion in gapps: $companion"
+  if [ -n "$gms" ]; then
+    c=$(cert "$gms")
+    if [ "$c" = "$GOOGLE_CERT" ]; then ok "GmsCore signed by Google ($c)"
+    elif in_lineage "$gms" "$GOOGLE_CERT"; then ok "GmsCore signed by Google ($c, rotated from $GOOGLE_CERT)"
+    else err "GmsCore cert '$c' (expected Google $GOOGLE_CERT or a key rotated from it)"; fi
+  fi
 
   # Every privileged app needs its permissions declared in a privapp-permissions XML
   # (ro.control_privapp_permissions=enforce on user builds: a missing one stops the boot)
@@ -227,26 +174,7 @@ for f in vanilla microg gapps; do
     fi
   done
 done
-[ "${#flavors[@]}" -gt 0 ] || err "no flavour directories (vanilla/microg/gapps) found in $DIST"
-
-# What differs between flavours: anything beyond the Google-services apps leaked from another build
-echo "== app differences (relative to vanilla)"
-if [ -n "${APPS[vanilla]:-}" ]; then
-  for f in "${flavors[@]}"; do
-    [ "$f" = vanilla ] && continue
-    extra=$(comm -13 <(printf '%s\n' "${APPS[vanilla]}") <(printf '%s\n' "${APPS[$f]}"))
-    gone=$(comm -23 <(printf '%s\n' "${APPS[vanilla]}") <(printf '%s\n' "${APPS[$f]}"))
-    echo "-- $f adds:"; printf '%s\n' "$extra" | sed '/^$/d; s/^/   + /'
-    echo "-- $f removes:"; printf '%s\n' "$gone" | sed '/^$/d; s/^/   - /'
-  done
-  if [ -n "${APPS[microg]:-}" ]; then
-    unexpected=$(comm -13 <(printf '%s\n' "${APPS[vanilla]}") <(printf '%s\n' "${APPS[microg]}") \
-      | grep -vE '/(GmsCore|MicrogCompanion)$')
-    [ -z "$unexpected" ] && echo "  ok: microg = vanilla + GmsCore + Companion" || err "microg has extra apps: $unexpected"
-    [ -z "$(comm -23 <(printf '%s\n' "${APPS[vanilla]}") <(printf '%s\n' "${APPS[microg]}"))" ] \
-      || err "microg lacks apps that vanilla has"
-  fi
-fi
+[ "$found" = 1 ] || err "no gapps directory found in $DIST"
 
 echo "CHECK_FLAVOURS=$([ $bad = 0 ] && echo ok || echo failed)"
 exit $bad

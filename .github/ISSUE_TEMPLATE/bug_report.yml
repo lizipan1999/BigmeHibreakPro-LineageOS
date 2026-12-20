@@ -17,16 +17,6 @@ body:
     validations:
       required: true
   - type: dropdown
-    id: flavour
-    attributes:
-      label: Flavour
-      options:
-        - gapps
-        - microG
-        - vanilla
-    validations:
-      required: true
-  - type: dropdown
     id: install
     attributes:
       label: How did you get to this version?
