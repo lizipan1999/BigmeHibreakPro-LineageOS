@@ -15,7 +15,8 @@ Clean Android without Bigme's bloatware and questionable software, with a custom
 
 ## What's included
 
-Releases ship **gapps**: Google Play Store and Google apps/services (MindTheGapps).
+- **gapps only:** Google Play Store and Google apps/services (MindTheGapps). There is no vanilla or microG build option.
+- **No stock browser:** LineageOS Jelly is dropped from the ROM via `PRODUCT_PACKAGES_REMOVE`. WebView stays for in-app HTML; Chrome is not bundled.
 
 ## Before You Install
 
