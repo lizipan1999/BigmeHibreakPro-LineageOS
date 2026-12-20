@@ -43,6 +43,11 @@ PRODUCT_DEXPREOPT_SPEED_APPS += \
     Settings \
     TrebuchetQuickStep
 
+# No stock browser in the flash/ROM package. LineageOS adds Jelly (org.lineageos.jelly)
+# from vendor/lineage/config/common.mk via common_full_phone.mk; drop only that user-facing
+# app. WebView stays so other apps keep an HTML engine (AOSP/Trichrome WebView, not Jelly).
+PRODUCT_PACKAGES_REMOVE += Jelly
+
 # 8 GB RAM Dalvik heap (AOSP 6 GB+ profile) and USAP pool. Placed in PRODUCT_PRODUCT_PROPERTIES
 # because /product/etc/build.prop loads after stock /vendor/build.prop (which ships 2 GB-class
 # heapminfree=512k / heapmaxfree=8m / heaptargetutilization=0.75).
