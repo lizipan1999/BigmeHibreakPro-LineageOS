@@ -10,5 +10,5 @@ up here with the next release. See .github/CONTRIBUTING.md.
 
 ## How it was tested
 
-- ROM version and flavour:
+- ROM version:
 - What you checked on the phone:

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Runs ON the build server: drop our trees into the synced LineageOS source and build hibreakpro.
 # Usage: buildserver-build.sh [make-target]   (default: bacon = flashable OTA zip + images)
-# Env: BUILD_TYPE (userdebug), HIBREAK_FLAVOR (vanilla | microg | gapps, default microg; see
-# device.mk).
+# Env: BUILD_TYPE (userdebug), HIBREAK_FLAVOR (gapps only, default gapps; see device.mk).
 set -uo pipefail
 SRC=/srv/lineage
 read -r -a TARGETS <<<"${*:-bacon}"
@@ -27,32 +26,22 @@ python3 /srv/hibreak-src/scripts/build/patch-kernel.py \
   -o vendor/bigme/hibreakpro/prebuilt/kernel \
   || { echo "BUILD_RESULT=patch-kernel-failed"; exit 1; }
 
-HIBREAK_FLAVOR="${HIBREAK_FLAVOR:-microg}"
+HIBREAK_FLAVOR="${HIBREAK_FLAVOR:-gapps}"
 case "$HIBREAK_FLAVOR" in
-  vanilla|microg|gapps) ;;
+  gapps) ;;
   *) echo "BUILD_RESULT=bad-flavor ($HIBREAK_FLAVOR)"; exit 1 ;;
 esac
 export HIBREAK_FLAVOR
 echo "== flavour: $HIBREAK_FLAVOR"
 
-# microG lives outside our trees (vendor/microg, ~110 MB of release APKs): fetch it once, and again
-# when fetch-microg.sh changed (a new version pinned there). A copy from before it had its own
-# Soong namespace would clash with MindTheGapps' GmsCore: refetch.
-microg_want=$(sha256sum < /srv/hibreak-src/scripts/ci/fetch-microg.sh | cut -c1-64)
-if [ "$HIBREAK_FLAVOR" = microg ] && { ! grep -qs '^soong_namespace' vendor/microg/Android.bp \
-     || [ "$(cat vendor/microg/.fetch-microg.sha256 2>/dev/null)" != "$microg_want" ]; }; then
-  bash /srv/hibreak-src/scripts/ci/fetch-microg.sh || { echo "BUILD_RESULT=microg-fetch-failed"; exit 1; }
-fi
 # MindTheGapps comes in with the sync (manifests/flavors/gapps.xml, Git LFS). An LFS pointer
 # instead of the APK means the objects were never pulled.
-if [ "$HIBREAK_FLAVOR" = gapps ]; then
-  gms=vendor/gapps/arm64/proprietary/product/priv-app/GmsCore/GmsCore.apk
-  [ -f vendor/gapps/arm64/arm64-vendor.mk ] || { echo "BUILD_RESULT=no-mindthegapps"; exit 1; }
-  if [ "$(stat -c %s "$gms" 2>/dev/null || echo 0)" -lt 1000000 ]; then
-    git -C vendor/gapps lfs pull || true
-    [ "$(stat -c %s "$gms" 2>/dev/null || echo 0)" -ge 1000000 ] \
-      || { echo "BUILD_RESULT=mindthegapps-lfs-missing"; exit 1; }
-  fi
+gms=vendor/gapps/arm64/proprietary/product/priv-app/GmsCore/GmsCore.apk
+[ -f vendor/gapps/arm64/arm64-vendor.mk ] || { echo "BUILD_RESULT=no-mindthegapps"; exit 1; }
+if [ "$(stat -c %s "$gms" 2>/dev/null || echo 0)" -lt 1000000 ]; then
+  git -C vendor/gapps lfs pull || true
+  [ "$(stat -c %s "$gms" 2>/dev/null || echo 0)" -ge 1000000 ] \
+    || { echo "BUILD_RESULT=mindthegapps-lfs-missing"; exit 1; }
 fi
 # Release keys (vendor/lineage-priv/keys) are installed locally with
 # scripts/ci/install-keys.sh; without them the build would silently use the test keys.
@@ -71,13 +60,13 @@ set +u
 source build/envsetup.sh
 breakfast hibreakpro "${BUILD_TYPE:-userdebug}" || { echo "BUILD_RESULT=breakfast-failed"; exit 1; }
 set -u
-# Switching flavours or build types (userdebug <-> user): the build doesn't take files out of
-# staging directories when they leave PRODUCT_PACKAGES (e.g. hbdebug.sh/rc, adb_keys, or old
-# flavour APKs). installclean empties staging (compiled objects stay).
+# Switching build types (userdebug <-> user) or an old non-gapps stamp: the build doesn't take
+# files out of staging when they leave PRODUCT_PACKAGES (e.g. hbdebug.sh/rc, adb_keys).
+# installclean empties staging (compiled objects stay).
 build_type="${BUILD_TYPE:-userdebug}"
 want_stamp="$HIBREAK_FLAVOR:$build_type"
 stamp="$OUT/.hibreak-flavor"
-last=$(cat "$stamp" 2>/dev/null || echo "microg:userdebug")
+last=$(cat "$stamp" 2>/dev/null || echo "gapps:userdebug")
 if [ -d "$OUT" ] && { [ -f "$stamp" ] || [ -d "$OUT/system" ]; } && [ "$last" != "$want_stamp" ]; then
   echo "== build $last -> $want_stamp: installclean"
   m installclean || { echo "BUILD_RESULT=installclean-failed"; exit 1; }

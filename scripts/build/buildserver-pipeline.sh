@@ -3,17 +3,17 @@
 # Progress goes to /srv/PIPELINE_STATE (polled by scripts/ci/hcloud-build.sh):
 #   init | sync | patches | wait-ccache | wait-keys | build <flavour> | check <flavour> | "done ok"
 #   | "done <failure>"
-# HIBREAK_FLAVORS (pipeline.env, default "microg") lists the flavours to build one after the other
-# on the same tree (device.mk). A full build (bacon) of each is checked and its zip and images are
-# copied to /srv/dist/<flavour>/ before the next one starts (scripts/build/fetch-artifacts.sh).
+# HIBREAK_FLAVORS (pipeline.env, default "gapps") lists builds on the same tree (device.mk).
+# Only gapps is supported. A full build (bacon) is checked and its zip and images are copied to
+# /srv/dist/<flavour>/ (scripts/build/fetch-artifacts.sh).
 # SKIP_SYNC=1 (a kept server whose tree is synced and patched): no init, sync or waits; the
 # projects in REPATCH (e.g. "frameworks/base frameworks/opt/telephony") are reset to the manifest
-# and their patches re-applied from /srv/hibreak-src, then the flavours are built.
+# and their patches re-applied from /srv/hibreak-src, then the build runs.
 [ -f /srv/pipeline.env ] && source /srv/pipeline.env
 LINEAGE_BRANCH="${LINEAGE_BRANCH:-lineage-23.2}"
 export BUILD_TYPE="${BUILD_TYPE:-userdebug}"
 BUILD_TARGET="${BUILD_TARGET:-bacon}"
-HIBREAK_FLAVORS="${HIBREAK_FLAVORS:-microg}"
+HIBREAK_FLAVORS="${HIBREAK_FLAVORS:-gapps}"
 state() { printf '%s\n' "$*" > /srv/PIPELINE_STATE.tmp && mv -f /srv/PIPELINE_STATE.tmp /srv/PIPELINE_STATE; }
 fail() { state "done $1"; exit 1; }
 

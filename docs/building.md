@@ -28,38 +28,30 @@ applies the patches, builds, copies the results to `out/` and deletes the server
 the `hcloud` CLI with an active context.
 
 ```bash
-BUILD_TYPE=user HIBREAK_FLAVORS="vanilla microg gapps" RELEASE_KEYS_DIR=~/my-release-keys \
+BUILD_TYPE=user HIBREAK_FLAVORS=gapps RELEASE_KEYS_DIR=~/my-release-keys \
   scripts/ci/hcloud-build.sh
 ```
 
-A full build takes about 2.5 hours; each further flavour about 30 minutes. Other options
-(`MAX_HOURS`, `CCACHE_STORE` to keep the compiler cache between servers, ...) are listed at the
-top of the script.
+A full build takes about 2.5 hours. Other options (`MAX_HOURS`, `CCACHE_STORE` to keep the
+compiler cache between servers, ...) are listed at the top of the script.
 
 ## Build on your own machine
 
 The steps are the ones `scripts/build/buildserver-pipeline.sh` runs:
-1. `repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs`. For the
-   gapps flavour copy `manifests/flavors/gapps.xml` into `.repo/local_manifests/` (the other
-   flavours need no local manifest). `repo sync`.
+1. `repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs`. Copy
+   `manifests/flavors/gapps.xml` into `.repo/local_manifests/`. `repo sync`.
 2. Put `device/bigme` and `vendor/bigme` into the tree. The vendor tree is not in git: it holds
    the stock firmware's images and blobs; its IMS service is made from the stock system_ext with
    `device/bigme/hibreakpro/tools/ims/extract-ims.py`.
 3. `scripts/ci/apply-patches.sh <tree> patches`.
-4. For the microg flavour: `scripts/ci/fetch-microg.sh <tree>` (vendor/microg).
-5. Install your keys (`scripts/ci/install-keys.sh` shows what goes where).
-6. `source build/envsetup.sh && breakfast hibreakpro user && m bacon`.
+4. Install your keys (`scripts/ci/install-keys.sh` shows what goes where).
+5. `source build/envsetup.sh && breakfast hibreakpro user && m bacon`.
 
-## Flavours
+## Google services (gapps)
 
-`HIBREAK_FLAVOR` picks the flavour at build time (`device.mk`):
-- `microg` (default): microG Services and Companion, the official builds signed by microG
-  (`scripts/ci/fetch-microg.sh`);
-- `vanilla`: no Google services;
-- `gapps`: MindTheGapps, pinned in `manifests/flavors/gapps.xml`.
-
-Run `m installclean` before switching flavour in the same tree, or apps from the previous one end
-up in the images (`scripts/build/buildserver-build.sh` does this for you).
+Builds always include MindTheGapps, pinned in `manifests/flavors/gapps.xml`. `HIBREAK_FLAVOR`
+defaults to `gapps` and is the only accepted value (`device.mk`); it goes into the build name
+and `ro.hibreak.flavor`.
 
 ## Keeping the patches current
 
@@ -79,6 +71,6 @@ up in the images (`scripts/build/buildserver-build.sh` does this for you).
 
 - `scripts/ci/check-release-build.sh` checks that every APK, APEX and SELinux certificate uses
   your keys.
-- `scripts/ci/check-flavours.sh` checks each flavour's images and update zip.
-- `scripts/release/package.sh` turns a flavour's images into the install zip with `flash.sh`
+- `scripts/ci/check-flavours.sh` checks the gapps images and update zip.
+- `scripts/release/package.sh` turns the images into the install zip with `flash.sh`
   (Linux, macOS), `flash.ps1` (Windows) and `INSTALL.txt`.

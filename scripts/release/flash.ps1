@@ -1,6 +1,6 @@
 ﻿# First install (or no-wipe -Upgrade) of LineageOS for Bigme Hibreak Pro (B/W, EEA or NO_EEA).
 # Needs: adb and fastboot (Android platform tools), the bootloader unlocked, and any stock EEA or
-# NO_EEA firmware version (slot A or slot B; also works when switching LineageOS flavours). The
+# NO_EEA firmware version (slot A or slot B). The
 # vendor image is flashed too (stock Bigme_HiBreak_EEA_V1.0_20260312, the one the ROM is built on),
 # so the phone's own stock version and region don't matter.
 #
@@ -234,8 +234,8 @@ try {
         Fail "FLAVOR file not found in $PSScriptRoot"
     }
     $pkgFlavor = (Get-Content -LiteralPath "FLAVOR" -Raw).Trim()
-    if (@("vanilla", "microg", "gapps") -notcontains $pkgFlavor) {
-        Fail "Unexpected package FLAVOR '$pkgFlavor'."
+    if ($pkgFlavor -ne "gapps") {
+        Fail "Unexpected package FLAVOR '$pkgFlavor' (only gapps is shipped)."
     }
 
     Write-Step "Detecting the phone"

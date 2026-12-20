@@ -13,15 +13,9 @@ Clean Android without Bigme's bloatware and questionable software, with a custom
 - **Sleep screen:** Clock, optional weather, and next calendar event, or a photo of your choice (crop it on the phone) in a print-like frame, with the time, date, weather, battery, next event and notification icons along its bottom edge.
 - **Quick controls:** E-ink Quick Settings tiles and remappable side keys.
 
-## Flavours
+## What's included
 
-| Flavour | What's inside |
-| --- | --- |
-| **gapps** *(recommended)* | Google Play Store and Google apps/services |
-| **microG** | Official microG Services & Companion (most apps work without a Google account) |
-| **vanilla** | No Google services |
-
-*Switching flavours later requires a wipe.*
+Releases ship **gapps**: Google Play Store and Google apps/services (MindTheGapps).
 
 ## Before You Install
 
@@ -50,7 +44,7 @@ Clean Android without Bigme's bloatware and questionable software, with a custom
 ### 2. Flash LineageOS
 
 1. Enable **Settings > Developer options > USB debugging**, plug in the phone, and accept the prompt on screen. *(Unlocking resets this setting.)*
-2. Download your flavour from the [latest release](https://github.com/eckelhesten/BigmeHibreakPro-LineageOS/releases/latest) and unzip it.
+2. Download the [latest release](https://github.com/eckelhesten/BigmeHibreakPro-LineageOS/releases/latest) and unzip it.
 3. Open a terminal in the unzipped folder and run:
 
    **macOS / Linux:**
@@ -69,13 +63,13 @@ Clean Android without Bigme's bloatware and questionable software, with a custom
 
 ## Updating
 
-1. Copy the new update zip for your flavour onto the phone.
+1. Copy the new update zip onto the phone.
 2. Go to **Settings > System > Updater > ⋮ > Install local update** and select the zip.
 3. Reboot when it finishes. Your apps and data stay intact.
 
 ## Issues & Building
 
-- **Bug reports:** [Open an issue](https://github.com/eckelhesten/BigmeHibreakPro-LineageOS/issues/new/choose) with your version and flavour. For screen issues, attach a **photo** of the phone (screenshots don't show what the e-ink panel actually displays).
+- **Bug reports:** [Open an issue](https://github.com/eckelhesten/BigmeHibreakPro-LineageOS/issues/new/choose) with your ROM version. For screen issues, attach a **photo** of the phone (screenshots don't show what the e-ink panel actually displays).
 - **Security:** Use [private reporting](https://github.com/eckelhesten/BigmeHibreakPro-LineageOS/security/advisories/new).
 - **Building from source:** Extract proprietary files into `vendor/bigme/hibreakpro`, then follow [docs/building.md](docs/building.md) and [docs/signing.md](docs/signing.md). Fixes are welcome; see [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
@@ -85,6 +79,6 @@ Building and maintaining this ROM takes time, cloud build servers, and AI tokens
 
 ## License & Credits
 
-Licensed under the [Apache License 2.0](LICENSE). Built on LineageOS, microG, MindTheGapps (each under its own license), and `mtkclient`.
+Licensed under the [Apache License 2.0](LICENSE). Built on LineageOS and MindTheGapps (each under its own license), and `mtkclient`.
 
 *Flash at your own risk. I am not responsible if you brick your device or if it causes thermonuclear war.*

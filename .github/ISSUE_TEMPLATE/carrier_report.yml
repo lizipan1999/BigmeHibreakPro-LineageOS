@@ -22,8 +22,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: ROM version and flavour
-      placeholder: 1.0.10 gapps
+      label: ROM version
+      placeholder: lineage-23.2-hibreakpro-1.0.10
     validations:
       required: true
   - type: checkboxes

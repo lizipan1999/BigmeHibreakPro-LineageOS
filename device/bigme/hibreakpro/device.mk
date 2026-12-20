@@ -82,18 +82,15 @@ PRODUCT_PACKAGES += \
     NotoSans-VF.ttf.product \
     NotoSans-Italic-VF.ttf.product
 
-# Google services flavour (docs/building.md), from the environment at build time:
-#   vanilla  no Google services at all
-#   microg   microG (official release, signed by microG): the default
-#   gapps    MindTheGapps (Google Play services and Play Store)
-# The flavour goes into the build name (lineage-23.2-<date>-UNOFFICIAL-<flavour>-hibreakpro).
-# There is no update server: releases are downloaded from GitHub and installed with Updater >
-# "Install local update" (docs/building.md).
+# Google services: MindTheGapps only (docs/building.md). HIBREAK_FLAVOR stays in the build
+# name (lineage-23.2-<date>-UNOFFICIAL-gapps-hibreakpro) and ro.hibreak.flavor for Updater /
+# flash scripts. There is no update server: releases are downloaded from GitHub and installed
+# with Updater > "Install local update" (docs/building.md).
 ifeq ($(strip $(HIBREAK_FLAVOR)),)
-HIBREAK_FLAVOR := microg
+HIBREAK_FLAVOR := gapps
 endif
-ifeq ($(filter vanilla microg gapps,$(HIBREAK_FLAVOR)),)
-$(error HIBREAK_FLAVOR must be vanilla, microg or gapps, not "$(HIBREAK_FLAVOR)")
+ifneq ($(HIBREAK_FLAVOR),gapps)
+$(error HIBREAK_FLAVOR must be gapps, not "$(HIBREAK_FLAVOR)")
 endif
 TARGET_UNOFFICIAL_BUILD_ID := $(HIBREAK_FLAVOR)
 PRODUCT_PRODUCT_PROPERTIES += ro.hibreak.flavor=$(HIBREAK_FLAVOR)
@@ -103,37 +100,17 @@ PRODUCT_PRODUCT_PROPERTIES += ro.hibreak.flavor=$(HIBREAK_FLAVOR)
 # SystemUI then draws an exclamation mark on the signal icon until the user finds the switch.
 PRODUCT_PRODUCT_PROPERTIES += ro.com.android.mobiledata=true
 
-# ro.hibreak.microg lets LineageOS's restricted signature spoofing (only microG Services and
-# Companion, only signed with microG's own certificate) work on user builds too; frameworks/base
-# patch 0013. On in vanilla as well, so microG can be installed later; pointless with real GApps.
-ifneq ($(HIBREAK_FLAVOR),gapps)
-PRODUCT_SYSTEM_PROPERTIES += ro.hibreak.microg=true
-endif
-
 # The fingerprint sensor's key device sends F7/F9 when the power button is touched; the input
 # system ignores it (configs/input/excluded-input-devices.xml, issue 11).
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/configs/input/excluded-input-devices.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/excluded-input-devices.xml
 
-ifeq ($(HIBREAK_FLAVOR),microg)
-# GmsCore and Companion as privileged apps on /product. The modules come from vendor/microg (its
-# own Soong namespace, so MindTheGapps' GmsCore can sit in the same tree), which
-# scripts/ci/fetch-microg.sh creates on the build server.
-PRODUCT_SOONG_NAMESPACES += vendor/microg
-PRODUCT_PACKAGES += GmsCore MicrogCompanion
-# microG's defaults: registration, push and device attestation on (configs/microg/microg.xml).
-PRODUCT_COPY_FILES += \
-    $(DEVICE_PATH)/configs/microg/microg.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/microg.xml
-endif
-
-ifeq ($(HIBREAK_FLAVOR),gapps)
-# MindTheGapps (Android 16, branch baklava), synced into vendor/gapps by the build server only
-# for this flavour (manifests/flavors/gapps.xml).
+# MindTheGapps (Android 16, branch baklava), synced into vendor/gapps
+# (manifests/flavors/gapps.xml).
 ifeq ($(wildcard vendor/gapps/arm64/arm64-vendor.mk),)
-$(error HIBREAK_FLAVOR=gapps needs MindTheGapps in vendor/gapps (manifests/flavors/gapps.xml))
+$(error gapps build needs MindTheGapps in vendor/gapps (manifests/flavors/gapps.xml))
 endif
 $(call inherit-product, vendor/gapps/arm64/arm64-vendor.mk)
-endif
 
 PRODUCT_PACKAGES += \
     update_engine \

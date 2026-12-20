@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Most app problems on a custom ROM come from how the app was installed (a missing part of the app) or from microG, not from the ROM itself. The details below tell those apart, so they are all required.
+        Most app problems on a custom ROM come from how the app was installed (a missing part of the app), not from the ROM itself. The details below tell those apart, so they are all required.
         If something is missing, the issue gets the **needs-info** label and closes by itself after 14 days without a reply from you.
   - type: input
     id: version
@@ -13,16 +13,6 @@ body:
       label: ROM version
       description: Settings > About phone > Android version > LineageOS version, or the zip you installed.
       placeholder: lineage-23.2-hibreakpro-1.2.0
-    validations:
-      required: true
-  - type: dropdown
-    id: flavour
-    attributes:
-      label: Flavour
-      options:
-        - gapps
-        - microG
-        - vanilla
     validations:
       required: true
   - type: input

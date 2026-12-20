@@ -14,9 +14,8 @@
 #   KEY_SAVE_DIR    with KEEP_SERVER=1: copy the throwaway key and known_hosts there, so
 #                   later incremental builds (CI_KEY_DIR) can keep using the server
 #   BUILD_TARGET    make target(s) for the pipeline (default bacon; e.g. "systemimage systemextimage")
-#   HIBREAK_FLAVORS flavours to build, one after the other on the same server (default microg;
-#                   "vanilla microg gapps" for a release; device.mk). Targets other than bacon
-#                   build the first one only.
+#   HIBREAK_FLAVORS builds to run on the same server (default gapps; only gapps is supported;
+#                   device.mk). Targets other than bacon build the first one only.
 #   OUT_DIR         out    artifacts land in $OUT_DIR/<build name>/
 #   FETCH_MODE      all    logs = only the logs and the server's checksums (no zip or images)
 #   RELEASE_KEYS_DIR  our release keys (docs/signing.md, e.g. ~/.hibreak-release-keys): installed
@@ -33,7 +32,7 @@ cd "$(dirname "$0")/../.."
 LINEAGE_BRANCH="${LINEAGE_BRANCH:-lineage-23.2}"
 BUILD_TYPE="${BUILD_TYPE:-userdebug}"
 BUILD_TARGET="${BUILD_TARGET:-bacon}"
-HIBREAK_FLAVORS="${HIBREAK_FLAVORS:-microg}"
+HIBREAK_FLAVORS="${HIBREAK_FLAVORS:-gapps}"
 SERVER_TYPE="${SERVER_TYPE:-cpx62}"
 LOCATION="${LOCATION:-hel1}"
 MAX_HOURS="${MAX_HOURS:-5}"
@@ -51,7 +50,7 @@ CCACHE_PID=""
 [[ "$BUILD_TYPE" =~ ^(user|userdebug|eng)$ ]] || { echo "invalid BUILD_TYPE: $BUILD_TYPE" >&2; exit 2; }
 [[ "$BUILD_TARGET" =~ ^[A-Za-z0-9._\ -]+$ ]] || { echo "invalid BUILD_TARGET: $BUILD_TARGET" >&2; exit 2; }
 for f in $HIBREAK_FLAVORS; do
-  [[ "$f" =~ ^(vanilla|microg|gapps)$ ]] || { echo "invalid flavour in HIBREAK_FLAVORS: $f" >&2; exit 2; }
+  [[ "$f" =~ ^(gapps)$ ]] || { echo "invalid flavour in HIBREAK_FLAVORS: $f (only gapps)" >&2; exit 2; }
 done
 [[ -n "${HIBREAK_FLAVORS// /}" ]] || { echo "HIBREAK_FLAVORS is empty" >&2; exit 2; }
 
